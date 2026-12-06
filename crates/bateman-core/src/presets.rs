@@ -1,10 +1,10 @@
 //! Ready-made topologies.
 //!
 //! The rate values here are illustrative defaults chosen to give a
-//! well-conditioned test problem. They are not fitted to any published dataset,
-//! and nothing in this crate is parameterised to a particular platform. Fit the
-//! rates to your own data through [`crate::params::ModelParameters`] before
-//! reading anything quantitative into a simulation.
+//! well-conditioned test problem. They are fitted to no published dataset and
+//! no platform-specific parameterisation lives in this crate. Fit the rates to
+//! your own data through [`crate::params::ModelParameters`] before reading
+//! anything quantitative into a simulation.
 
 use std::collections::BTreeMap;
 
@@ -28,12 +28,11 @@ pub const GUT_SEGMENTS: [&str; 7] = [
 ///
 /// Eight compartments (seven gut segments plus `plasma`) and two terminal
 /// sinks, `feces_out` and `elim_out`. Three species: a neutral prodrug, an
-/// anionic prodrug, and the free product they both release.
+/// anionic prodrug, and the free product both release.
 ///
 /// The neutral prodrug releases in the small intestine and the anionic one in
-/// the colon, which is the qualitative behaviour a charge-controlled conjugate
-/// is designed for. The free product is absorbed into plasma from every gut
-/// segment below the stomach and eliminated from plasma.
+/// the colon. The free product is absorbed into plasma from every gut segment
+/// below the stomach and eliminated from plasma.
 pub fn murine_gut() -> Result<CompartmentGraph, GraphError> {
     const PRODRUG_NEUTRAL: &str = "prodrug_neutral";
     const PRODRUG_ANIONIC: &str = "prodrug_anionic";

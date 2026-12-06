@@ -2,9 +2,9 @@
 //!
 //! A kernel answers one question, at one compartment and one time: what
 //! first-order rate constant applies to the prodrug sitting there. The solver
-//! multiplies that constant by the prodrug amount, so a kernel returning a
-//! constant is ordinary first-order release and a kernel reading the clock or
-//! the state is anything else.
+//! multiplies that constant by the prodrug amount. A kernel that returns a
+//! constant gives ordinary first-order release. A kernel that reads the clock
+//! or the state gives anything else.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -31,7 +31,7 @@ pub trait ReleaseKernel: Send + Sync + fmt::Debug {
     /// The kernel's own parameters, as `(field, value)` pairs.
     ///
     /// The solver prefixes each field with `kernel:{compartment}:` to build the
-    /// override name, so a field named `k_small` at the ileum is overridden by
+    /// override name. A field named `k_small` at the ileum is overridden by
     /// `kernel:ileum:k_small`.
     fn fields(&self) -> BTreeMap<String, f64>;
 
@@ -42,9 +42,8 @@ pub trait ReleaseKernel: Send + Sync + fmt::Debug {
 
 /// Release whose rate depends on where in the gut the prodrug sits.
 ///
-/// This is the charge-dependent behaviour the ButM platform reports: a
-/// negatively charged conjugate that survives the stomach and releases in the
-/// colon, against a neutral one that releases in the small intestine.
+/// A negatively charged conjugate stays intact through the stomach and
+/// releases in the colon. A neutral one releases in the small intestine.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ChargeDependent {
     /// Rate in the stomach and duodenum.
@@ -100,8 +99,8 @@ impl ReleaseKernel for ChargeDependent {
 /// Release driven by local enzyme activity, scaled per compartment.
 ///
 /// The rate is `k_base` times the activity recorded for the compartment, and
-/// zero where no activity is recorded, so a compartment absent from the map
-/// does not release at all.
+/// zero where none is recorded. A compartment absent from the map does not
+/// release.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EnzymeDriven {
     /// Rate at unit activity.
@@ -145,9 +144,8 @@ impl ReleaseKernel for EnzymeDriven {
 /// A kernel supplied by the caller.
 ///
 /// The closure sees the same context as any other kernel. It has no named
-/// fields, so [`ModelParameters`] cannot reach inside it; a caller who needs a
-/// fitted parameter in a custom kernel should implement [`ReleaseKernel`]
-/// directly.
+/// fields and [`ModelParameters`] cannot reach inside it. A caller who needs a
+/// fitted parameter in a custom kernel implements [`ReleaseKernel`] directly.
 #[derive(Clone)]
 pub struct UserSupplied(
     /// The rate the caller computes.

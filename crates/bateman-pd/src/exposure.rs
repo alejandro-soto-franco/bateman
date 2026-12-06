@@ -47,7 +47,7 @@ impl ExposureIntegrator for Cavg {
 
 /// Time spent at or above a threshold concentration, in hours.
 ///
-/// Crossings are located by linear interpolation between output times, so the
+/// Crossings are located by linear interpolation between output times. The
 /// answer does not quantise to the output grid.
 #[derive(Debug, Clone, Copy)]
 pub struct TimeAboveThreshold(

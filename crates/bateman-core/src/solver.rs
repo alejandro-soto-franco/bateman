@@ -42,8 +42,8 @@ impl Trajectory {
 /// Total in, total accounted for, and the gap between them.
 ///
 /// Every removal route in this crate moves material into a terminal
-/// compartment rather than deleting it, so a correct solve conserves the total
-/// exactly and the residual measures integration error alone.
+/// compartment. A correct solve therefore conserves the total exactly and the
+/// residual measures integration error alone.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MassBalanceReport {
     /// Everything the schedule delivered.

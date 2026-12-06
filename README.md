@@ -61,21 +61,20 @@ let effect = PdLink::new(Auc, Hill { emax: 1.0, ec50: 20.0, n: 2.0 })
 ## Conventions
 
 - Every rate is per hour and every time is in hours. The unit is fixed at the
-  type level. Seconds and hours cannot be mixed by accident.
+  type level. Seconds and hours cannot be mixed.
 - The state vector is in nanomoles. Concentrations are derived at output time by
   dividing by a compartment volume.
 - Release is one for one in molar terms: one nanomole of prodrug becomes one
   nanomole of product.
 - Nothing leaves the state vector. Faecal loss and systemic elimination both
-  move material into terminal compartments. The mass-balance report is therefore a check on the
-  integration and not an accounting identity. A solve whose relative error
-  exceeds the tolerance fails and returns no trajectory.
+  move material into terminal compartments. The mass-balance report therefore
+  tests the integration. A solve whose relative error exceeds the tolerance
+  fails and returns no trajectory.
 
 ## Fitting parameters
 
-A graph has a default value on every edge, and every edge also has a
-canonical name. A subset of values can be varied without rebuilding the
-topology:
+Every edge of a graph has a default value and a canonical name. A subset of
+values can be varied without rebuilding the topology:
 
 | Edge | Name |
 |---|---|
@@ -90,10 +89,9 @@ cannot silently leave the model on its defaults.
 
 ## Status
 
-Implemented and tested: the compartment graph with its validation, and the three
-release kernels. The deterministic solver reports mass-balance diagnostics.
-Dosing schedules, named parameter overrides, and the exposure and response layer
-are also covered.
+Implemented and tested: the compartment graph with its validation, the three
+release kernels, dosing schedules, named parameter overrides, and the exposure
+and response layer. The deterministic solver reports mass-balance diagnostics.
 Correctness is checked against closed forms: single-compartment exponential
 decay and the two-step Bateman cascade, both to 1e-6.
 
@@ -101,8 +99,8 @@ Not yet implemented: the stochastic transit-time solver, Bayesian parameter
 inference, and the Python bindings.
 
 The rate values in `presets` are illustrative defaults chosen to give a
-well-conditioned test problem. They are fitted to no published dataset, and no
-platform-specific parameterisation lives in either crate.
+well-conditioned test problem. They are fitted to no published dataset. Neither crate
+contains a platform-specific parameterisation.
 
 ## Licence
 

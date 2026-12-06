@@ -29,14 +29,14 @@
 //! # Conventions
 //!
 //! Every rate is per hour and every time is in hours. The state vector is in
-//! nanomoles; concentrations are derived at output time by dividing by a
-//! compartment volume. Release is one-to-one in molar terms, so one nanomole of
+//! nanomoles. Concentrations are derived at output time by dividing by a
+//! compartment volume. Release is one-to-one in molar terms: one nanomole of
 //! prodrug becomes one nanomole of product.
 //!
 //! Nothing leaves the state vector. Faecal loss and systemic elimination both
-//! move material into terminal compartments, which is what makes the
-//! mass-balance check in [`solver::MassBalanceReport`] a real check on the
-//! integration rather than an accounting identity.
+//! move material into terminal compartments. The mass-balance check in
+//! [`solver::MassBalanceReport`] therefore tests the integration and is no
+//! accounting identity.
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]

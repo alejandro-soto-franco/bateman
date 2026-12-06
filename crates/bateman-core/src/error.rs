@@ -38,7 +38,7 @@ pub enum GraphError {
     /// No compartment was marked as a dose site.
     #[error("the graph has no dose site")]
     NoDoseSite,
-    /// A compartment volume is zero or negative, so no concentration is defined.
+    /// A compartment volume is zero or negative and defines no concentration.
     #[error("compartment {0} has non-positive volume {1}")]
     NonPositiveVolume(
         /// Compartment name.

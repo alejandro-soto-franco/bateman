@@ -1,8 +1,9 @@
 //! The compartment graph: compartments, the species each admits, and the edges
 //! along which material moves.
 //!
-//! A graph is built through [`GraphBuilder`] and validated on [`GraphBuilder::build`],
-//! so an invalid topology is rejected before any integration runs.
+//! A graph is built through [`GraphBuilder`] and validated on
+//! [`GraphBuilder::build`]. An invalid topology is rejected before any
+//! integration runs.
 
 use std::collections::BTreeMap;
 
@@ -60,7 +61,7 @@ pub struct ReleaseSite {
     pub prodrug: SpeciesId,
     /// The species produced, one for one in molar terms.
     pub product: SpeciesId,
-    /// The rate constant, which may depend on time, site and state.
+    /// Supplies the rate constant, a function of time, site and state.
     pub kernel: Box<dyn ReleaseKernel>,
 }
 
@@ -86,8 +87,8 @@ pub struct Elimination {
     pub species: SpeciesId,
     /// First-order elimination rate constant.
     pub rate: RateHrInv,
-    /// Terminal compartment the removed material is accounted into, so nothing
-    /// leaves the state vector and mass balance stays checkable.
+    /// Terminal compartment that receives the removed material. Nothing leaves
+    /// the state vector, so mass balance stays checkable.
     pub sink: CompartmentId,
 }
 
@@ -213,7 +214,7 @@ impl CompartmentGraph {
 
     /// Every override name this graph accepts, in sorted order.
     ///
-    /// Use it to discover the parameter space instead of guessing at names.
+    /// Use it to discover the parameter space.
     pub fn parameter_names(&self) -> Vec<String> {
         let mut out = Vec::new();
         for t in &self.transfers {
@@ -293,7 +294,7 @@ impl GraphBuilder {
         self
     }
 
-    /// Add first-order elimination, accounted into a terminal sink compartment.
+    /// Add first-order elimination into a terminal sink compartment.
     pub fn elimination(mut self, from: &str, species: &str, rate: RateHrInv, sink: &str) -> Self {
         self.eliminations.push((
             from.to_string(),

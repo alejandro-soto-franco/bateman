@@ -1,9 +1,9 @@
 //! Named parameter overrides applied to a graph at solve time.
 //!
-//! A [`crate::graph::CompartmentGraph`] has a default value on every edge, so a graph
-//! alone is enough to simulate. Fitting needs to vary a subset of those values
-//! without rebuilding the topology, so every edge also has a canonical name and
-//! [`ModelParameters`] maps a name to a replacement value.
+//! A [`crate::graph::CompartmentGraph`] has a default value on every edge and
+//! needs nothing else to simulate. Every edge also has a canonical name, and
+//! [`ModelParameters`] maps a name to a replacement value. Fitting varies a
+//! subset of values this way without rebuilding the topology.
 //!
 //! The names are:
 //!
@@ -14,8 +14,8 @@
 //! | elimination | `ke:{compartment}:{species}` |
 //! | release kernel | `kernel:{compartment}:{field}` |
 //!
-//! [`ModelParameters::names_in`] lists every name a given graph accepts, so a
-//! caller can discover the parameter space rather than guess at it.
+//! [`crate::graph::CompartmentGraph::parameter_names`] lists every name a given
+//! graph accepts.
 
 use std::collections::BTreeMap;
 

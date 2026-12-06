@@ -54,14 +54,14 @@ impl DoseSpec {
 pub struct Dose {
     /// How much is given.
     pub amount: DoseSpec,
-    /// Body weight, used by the weight-scaled dose forms.
+    /// Body weight for the weight-scaled dose forms.
     pub body_weight: BodyWeightG,
     /// Compartment the dose lands in.
     pub site: CompartmentId,
     /// When it is given, in hours from the start of the schedule.
     pub time: TimeHr,
-    /// Fraction of the dose delivered as each species. Fractions are used as
-    /// given, so a mix summing to something other than one is a scaled dose.
+    /// Fraction of the dose delivered as each species. A mix that sums to
+    /// something other than one scales the dose.
     pub species_mix: BTreeMap<SpeciesId, f64>,
 }
 

@@ -50,8 +50,8 @@ fn first_order_elimination_matches_the_exponential() {
 
 #[test]
 fn two_step_transfer_matches_the_bateman_function() {
-    // A -> B -> sink with distinct rates is the classic Bateman solution, which
-    // is where this crate takes its name.
+    // A -> B -> sink with distinct rates has the Bateman function as its
+    // solution.
     let (ka, ke) = (1.3, 0.35);
     let graph = CompartmentGraph::builder()
         .species("drug")
@@ -135,7 +135,7 @@ fn release_conserves_moles_one_for_one() {
     for row in &traj.y {
         assert!((row[i] + row[j] - 100.0).abs() < 1e-8);
     }
-    // The colon rate is the one that applies at an unnamed site, and it is 0.5.
+    // An unnamed site takes the colon rate, 0.5.
     let last = traj.y.last().unwrap();
     assert!((last[i] - 100.0 * (-0.5f64 * 8.0).exp()).abs() < 1e-6);
 }
