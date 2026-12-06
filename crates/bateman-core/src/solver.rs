@@ -1,4 +1,4 @@
-//! The deterministic solver: an adaptive Dormand-Prince integration of the
+//! The deterministic solver: an adaptive Dormand–Prince integration of the
 //! graph's mass-action right-hand side, restarted at every dose time.
 
 use ode_solvers::dopri5::Dopri5;
