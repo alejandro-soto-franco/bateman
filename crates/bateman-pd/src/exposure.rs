@@ -5,7 +5,8 @@ use bateman_core::units::TimeHr;
 /// A scalar summary of a concentration-time profile.
 pub trait ExposureIntegrator {
     /// Reduce a profile to one number. `t` and `c` are the same length and `t`
-    /// ascends.
+    /// is nondecreasing. Zero-duration consecutive samples can encode the
+    /// left and right traces of an instantaneous intervention.
     fn apply(&self, t: &[TimeHr], c: &[f64]) -> f64;
 }
 

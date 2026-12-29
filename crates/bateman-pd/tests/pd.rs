@@ -62,3 +62,41 @@ fn linear_response_is_a_line() {
     };
     assert!((l.response(2.0) - 5.0).abs() < 1e-12);
 }
+
+#[test]
+fn actual_event_traces_do_not_smear_instantaneous_jumps_in_auc() {
+    use bateman_core::prelude::*;
+    let g = CompartmentGraph::builder()
+        .species("tracer")
+        .compartment("a", VolumeML(1.), &["tracer"])
+        .dose_site("a")
+        .build()
+        .unwrap();
+    let site = g.compartment_id("a").unwrap();
+    let species = g.species_id("tracer").unwrap();
+    let s = Schedule {
+        doses: [0., 0.37, 0.91]
+            .into_iter()
+            .map(|t| {
+                Dose::single(
+                    DoseSpec::NmolAbsolute(1.),
+                    BodyWeightG(1.),
+                    site,
+                    TimeHr(t),
+                    species,
+                )
+            })
+            .collect(),
+        t_end: TimeHr(0.91),
+    };
+    let tr = Solver {
+        dt_out: 0.25,
+        ..Solver::default()
+    }
+    .run(&g, &s, &ModelParameters::new())
+    .unwrap();
+    let profile: Vec<_> = tr.y.iter().map(|r| r[0]).collect();
+    assert!((Auc.apply(&tr.t, &profile) - 1.45).abs() < 1e-13);
+    assert!((TimeAboveThreshold(1.5).apply(&tr.t, &profile) - 0.54).abs() < 1e-13);
+    assert_eq!(Cmax.apply(&tr.t, &profile), 3.);
+}

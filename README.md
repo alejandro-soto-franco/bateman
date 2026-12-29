@@ -24,8 +24,8 @@ against.
 
 ```toml
 [dependencies]
-bateman-core = "0.1"
-bateman-pd = "0.1"
+bateman-core = "0.2"
+bateman-pd = "0.2"
 ```
 
 ## Example
@@ -86,6 +86,19 @@ values can be varied without rebuilding the topology:
 `CompartmentGraph::parameter_names` lists every name a graph accepts. A name the
 graph does not accept is rejected before the solve runs. A misspelt parameter
 cannot silently leave the model on its defaults.
+
+## Event time semantics
+
+Starting with 0.2.0, a noninitial intervention is represented by consecutive
+pre-event and post-event samples at the exact same time. Output times are
+nondecreasing; the zero-time sample is post-event. The solver always propagates
+the accepted terminal state of each continuous interval and includes the exact
+horizon, even when it is not on the output grid. A horizon intervention changes
+the final sample and mass diagnostics. Trapezoidal exposure integration therefore
+does not smear instantaneous jumps over a finite interval.
+
+These are numerical representation and software correctness guarantees on
+controlled fixtures, not clinical validation of a parameterisation.
 
 ## Status
 

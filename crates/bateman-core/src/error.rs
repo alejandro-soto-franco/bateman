@@ -87,6 +87,12 @@ pub enum SolverError {
         /// The name that matched nothing.
         String,
     ),
+    /// A numerical setting is not finite and positive.
+    #[error("invalid numerical setting {0}: {1}")]
+    InvalidSetting(&'static str, f64),
+    /// An injected amount is negative or not finite.
+    #[error("invalid injected amount: {0}")]
+    InvalidAmount(f64),
     /// The integration lost or gained material beyond tolerance.
     #[error("mass balance violated: relative error {0:e} exceeds tolerance {1:e}")]
     MassBalance(

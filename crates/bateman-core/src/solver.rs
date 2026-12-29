@@ -1,6 +1,7 @@
 //! The deterministic solver: an adaptive Dormand–Prince integration of the
 //! graph's mass-action right-hand side, restarted at every dose time.
 
+use ode_solvers::continuous_output_model::ContinuousOutputModel;
 use ode_solvers::dopri5::Dopri5;
 use ode_solvers::{DVector, System};
 
@@ -16,7 +17,8 @@ type SVec = DVector<f64>;
 /// A solved trajectory, plus the mass-balance check taken over it.
 #[derive(Debug, Clone)]
 pub struct Trajectory {
-    /// Output times, in hours, ascending.
+    /// Output times, in hours, nondecreasing. A noninitial dose time has
+    /// separate pre-dose and post-dose samples, in that order.
     pub t: Vec<TimeHr>,
     /// State at each output time, in nanomoles, indexed as the graph indexes.
     pub y: Vec<Vec<f64>>,
@@ -133,26 +135,48 @@ impl Solver {
         schedule: &Schedule,
         params: &ModelParameters,
     ) -> Result<Trajectory, SolverError> {
-        if schedule.t_end.0 <= 0.0 {
+        if !schedule.t_end.0.is_finite() || schedule.t_end.0 <= 0.0 {
             return Err(SolverError::NonPositiveHorizon(schedule.t_end.0));
+        }
+        for (name, value) in [
+            ("rtol", self.rtol),
+            ("atol", self.atol),
+            ("dt_out", self.dt_out),
+            ("mass_tol", self.mass_tol),
+        ] {
+            if !value.is_finite() || value <= 0.0 {
+                return Err(SolverError::InvalidSetting(name, value));
+            }
         }
         if let Err(name) = graph.validate_parameters(params) {
             return Err(SolverError::UnknownParameter(name));
         }
         for d in &schedule.doses {
-            if d.time.0 < 0.0 || d.time.0 > schedule.t_end.0 {
+            if !d.time.0.is_finite() || d.time.0 < 0.0 || d.time.0 > schedule.t_end.0 {
                 return Err(SolverError::DoseOutsideHorizon(d.time.0));
             }
         }
 
+        for d in &schedule.doses {
+            for amount in d.amounts_nmol().values() {
+                if !amount.is_finite() || *amount < 0.0 {
+                    return Err(SolverError::InvalidAmount(*amount));
+                }
+            }
+        }
         let n = graph.state_len();
         let rhs = self.build_rhs(graph, params);
 
-        // Dose times, ascending and deduplicated, always including t = 0.
-        let mut breakpoints: Vec<f64> = schedule.doses.iter().map(|d| d.time.0).collect();
-        breakpoints.push(0.0);
-        breakpoints.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        breakpoints.dedup_by(|a, b| (*a - *b).abs() < 1e-12);
+        // Exact represented event times. Fuzzy equality is not transitive:
+        // overlapping tolerance windows can apply the same dose twice.
+        let mut breakpoints: Vec<f64> = schedule
+            .doses
+            .iter()
+            .map(|d| if d.time.0 == 0.0 { 0.0 } else { d.time.0 })
+            .collect();
+        breakpoints.extend([0.0, schedule.t_end.0]);
+        breakpoints.sort_by(f64::total_cmp);
+        breakpoints.dedup();
 
         let mut y = vec![0.0f64; n];
         let mut out_t: Vec<f64> = Vec::new();
@@ -160,11 +184,9 @@ impl Solver {
 
         for (i, &t0) in breakpoints.iter().enumerate() {
             // Apply every dose landing at this breakpoint before integrating on.
-            for d in schedule
-                .doses
-                .iter()
-                .filter(|d| (d.time.0 - t0).abs() < 1e-12)
-            {
+            let mut has_event = false;
+            for d in schedule.doses.iter().filter(|d| d.time.0 == t0) {
+                has_event = true;
                 for (species, amount) in d.amounts_nmol() {
                     let idx = graph.index_of(d.site, species).ok_or_else(|| {
                         SolverError::UnknownParameter(format!(
@@ -174,35 +196,77 @@ impl Solver {
                         ))
                     })?;
                     y[idx] += amount;
+                    if !y[idx].is_finite() {
+                        return Err(SolverError::InvalidAmount(y[idx]));
+                    }
                 }
             }
 
-            let t1 = breakpoints.get(i + 1).copied().unwrap_or(schedule.t_end.0);
-            if t1 <= t0 {
-                continue;
+            // The prior interval already contributes the left trace. Keep
+            // the right trace explicitly so integrating a curve does not
+            // smear a jump over the preceding or following interval.
+            if i == 0 || has_event {
+                out_t.push(t0);
+                out_y.push(y.clone());
             }
+            let Some(&t1) = breakpoints.get(i + 1) else {
+                break;
+            };
 
             let y0 = SVec::from_vec(y.clone());
             let mut stepper = Dopri5::new(&rhs, t0, t1, self.dt_out, y0, self.rtol, self.atol);
-            stepper.integrate().map_err(|e| SolverError::Integration {
+            let mut dense = ContinuousOutputModel::new();
+            stepper
+                .integrate_with_continuous_output_model(&mut dense)
+                .map_err(|e| SolverError::Integration {
+                    t0,
+                    t1,
+                    message: e.to_string(),
+                })?;
+
+            let fail = |message: &str| SolverError::Integration {
                 t0,
                 t1,
-                message: e.to_string(),
-            })?;
-
-            let xs = stepper.x_out();
-            let ys = stepper.y_out();
-            for (x, state) in xs.iter().zip(ys.iter()) {
-                // Skip the duplicated interval boundary, keeping the post-dose value.
-                if out_t.last().is_some_and(|last| (last - x).abs() < 1e-12) {
-                    continue;
+                message: message.to_string(),
+            };
+            // Continuous-mode y_out contains accepted step endpoints, not
+            // the last sample of a possibly off-grid dense-output grid.
+            let last_time = *stepper
+                .x_out()
+                .last()
+                .ok_or_else(|| fail("no accepted endpoint"))?;
+            if (last_time - t1).abs() > 4.0 * f64::EPSILON * t1.abs().max(1.0) {
+                return Err(fail("integrator did not reach the interval endpoint"));
+            }
+            let mut x = t0 + self.dt_out;
+            if x <= t0 {
+                return Err(SolverError::InvalidSetting("dt_out", self.dt_out));
+            }
+            while x < t1 {
+                let state = dense
+                    .evaluate(x)
+                    .ok_or_else(|| fail("dense output outside interval"))?;
+                if !state.iter().all(|a| a.is_finite()) {
+                    return Err(fail("nonfinite dense output"));
                 }
-                out_t.push(*x);
+                out_t.push(x);
                 out_y.push(state.iter().copied().collect());
+                let next = x + self.dt_out;
+                if next <= x {
+                    return Err(SolverError::InvalidSetting("dt_out", self.dt_out));
+                }
+                x = next;
             }
-            if let Some(last) = ys.last() {
-                y = last.iter().copied().collect();
+            let last = stepper
+                .y_out()
+                .last()
+                .ok_or_else(|| fail("no accepted endpoint"))?;
+            if !last.iter().all(|a| a.is_finite()) {
+                return Err(fail("nonfinite endpoint state"));
             }
+            y = last.iter().copied().collect();
+            out_t.push(t1);
+            out_y.push(y.clone());
         }
 
         let input_total = schedule.total_nmol();
@@ -213,7 +277,7 @@ impl Solver {
         } else {
             residual.abs()
         };
-        if relative_error > self.mass_tol {
+        if !relative_error.is_finite() || relative_error > self.mass_tol {
             return Err(SolverError::MassBalance(relative_error, self.mass_tol));
         }
 
