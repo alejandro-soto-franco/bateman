@@ -1,24 +1,21 @@
 # bateman
 
-Compartmental pharmacokinetics and pharmacodynamics for orally dosed,
-site-of-release-controlled prodrugs.
+![Rust · Pharmacokinetics](https://img.shields.io/badge/Rust-Pharmacokinetics-26675f?style=flat-square)
 
-A prodrug designed to release its payload in a particular part of the gut needs
-a model that knows where the release happens. `bateman` builds that model from a
-compartment graph: compartments admitting species, first-order transit between
-them, release kernels converting a prodrug into its product where the chemistry
-says it should, absorption into a systemic compartment, and elimination from it.
+Where a prodrug releases its payload affects how much reaches the circulation. In Bateman, a graph describes the route through the gut. Its compartments specify which species can enter and where conversion, absorption and elimination occur.
 
-The name is the Bateman function, the closed-form solution of the two-step
-absorption and elimination cascade that the second integration test checks
-against.
+The second integration test compares the simplest two-stage model with the analytical Bateman function.
+
+[Install](#install) · [Example](#example) · [Status](#status)
+
+<img src="docs/readme/example.png" alt="In a dimensionless two-stage linear system the first compartment decays and the second peaks at time log 2." width="610">
+
+Analytical example with unit initial mass and dimensionless rates 2 and 1. The second compartment reaches half the initial mass at $t=\log 2$. [Figure source](docs/readme/example.tex)
 
 ## Crates
 
-| Crate | Contents |
-|---|---|
-| `bateman-core` | compartment graph, release kernels, dosing schedules, adaptive ODE solver, mass-balance diagnostics |
-| `bateman-pd` | exposure integrators (AUC, Cmax, Cavg, time above threshold) and response functions (Hill, Emax, linear), composed through `PdLink` |
+- `bateman-core` · compartment graph, release kernels, dosing schedules, adaptive ODE solver, mass-balance diagnostics
+- `bateman-pd` · exposure integrators (AUC, Cmax, Cavg, time above threshold) and response functions (Hill, Emax, linear), composed through `PdLink`
 
 ## Install
 
